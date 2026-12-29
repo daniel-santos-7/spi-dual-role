@@ -11,13 +11,13 @@ Dual-role SPI in VHDL-93: one set of pins and one shift core, used either as a m
 ## Structure
 
 ```
-rtl/spi_pkg.vhdl      package: bits_for and the generic defaults
-rtl/spi_sync.vhdl     two-flip-flop synchronisers for SCK, CS# and MOSI
-rtl/spi_edge.vhdl     slave edge detection on the synchronised CS# and SCK
-rtl/spi_ctrl.vhdl     control: role, FSM, master SCK/CS#, pin enables
-rtl/spi_trx.vhdl      transceiver: shift registers, bit count, tx_ready and rx_valid pulses
-rtl/spi_port.vhdl     structural top
-tbs/tb_spi_port.vhdl  self-checking testbench: two ports on one bus
+rtl/spi_pkg.vhd      package: bits_for and the generic defaults
+rtl/spi_sync.vhd     two-flip-flop synchronisers for SCK, CS# and MOSI
+rtl/spi_edge.vhd     slave edge detection on the synchronised CS# and SCK
+rtl/spi_ctrl.vhd     control: role, FSM, master SCK/CS#, pin enables
+rtl/spi_trx.vhd      transceiver: shift registers, bit count, tx_ready and rx_valid pulses
+rtl/spi_port.vhd     structural top
+tbs/tb_spi_port.vhd  self-checking testbench: two ports on one bus
 ```
 
 ## Build and test

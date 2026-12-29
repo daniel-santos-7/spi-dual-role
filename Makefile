@@ -4,8 +4,8 @@ BUILD     := build
 GHDLFLAGS := --std=93 --workdir=$(BUILD)
 TOP       ?= spi_port
 
-RTL_SRCS  := rtl/spi_pkg.vhdl rtl/spi_sync.vhdl rtl/spi_edge.vhdl rtl/spi_trx.vhdl rtl/spi_ctrl.vhdl rtl/spi_port.vhdl
-TB_SRCS   := tbs/tb_spi_port.vhdl
+RTL_SRCS  := rtl/spi_pkg.vhd rtl/spi_sync.vhd rtl/spi_edge.vhd rtl/spi_trx.vhd rtl/spi_ctrl.vhd rtl/spi_port.vhd
+TB_SRCS   := tbs/tb_spi_port.vhd
 TB        ?= tb_spi_port
 GENERICS  ?=
 
