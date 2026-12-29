@@ -4,25 +4,27 @@ WORK      := work
 GHDLFLAGS := --std=93 --workdir=$(WORK)
 TOP       ?= spi_port
 
-RTL_SRCS  := rtl/spi_pkg.vhd rtl/spi_sync.vhd rtl/spi_edge.vhd rtl/spi_trx.vhd rtl/spi_ctrl.vhd rtl/spi_port.vhd
-TB_SRCS   := tbs/spi_port_tb_pkg.vhd tbs/spi_port_tb.vhd
+RTL_SRCS  := $(wildcard rtl/*.vhd)
+TB_SRCS   := $(wildcard tbs/*.vhd)
 TB        ?= spi_port_tb
 GENERICS  ?=
 
-.PHONY: all check sim test wave synth clean
+.PHONY: all import check sim test wave synth clean
 
 all: check
 
 $(WORK):
 	mkdir -p $@
 
-check: | $(WORK)
-	$(GHDL) -a $(GHDLFLAGS) $(RTL_SRCS)
-	$(GHDL) -e $(GHDLFLAGS) -o $(WORK)/$(TOP) $(TOP)
+import: | $(WORK)
+	$(GHDL) -i $(GHDLFLAGS) $(RTL_SRCS) $(TB_SRCS)
 
-sim: | $(WORK)
-	$(GHDL) -a $(GHDLFLAGS) $(RTL_SRCS) $(TB_SRCS)
-	$(GHDL) -e $(GHDLFLAGS) -o $(WORK)/$(TB) $(TB)
+$(WORK)/%: import
+	$(GHDL) -m $(GHDLFLAGS) -o $@ $*
+
+check: $(WORK)/$(TOP)
+
+sim: $(WORK)/$(TB)
 	$(WORK)/$(TB) --assert-level=error $(GENERICS) $(SIMFLAGS)
 
 test:
@@ -31,9 +33,9 @@ test:
 wave: SIMFLAGS += --wave=$(WORK)/$(TB).ghw
 wave: sim
 
-synth: $(RTL_SRCS) | $(WORK)
+synth: check
 	$(YOSYS) -m ghdl -q -l $(WORK)/synth_$(TOP).log \
-	  -p "ghdl --std=93 $(RTL_SRCS) -e $(TOP); \
+	  -p "ghdl $(GHDLFLAGS) $(TOP); \
 	      synth -top $(TOP); \
 	      write_verilog -noattr $(WORK)/$(TOP).v; \
 	      tee -q -o $(WORK)/synth_$(TOP).stat stat"
