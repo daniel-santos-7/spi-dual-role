@@ -19,6 +19,7 @@ rtl/spi_trx.vhd          transceiver: shift registers, bit count, tx_ready and r
 rtl/spi_port.vhd         structural top
 tbs/spi_port_tb_pkg.vhd  testbench package: random, wait and formatting routines
 tbs/spi_port_tb.vhd      self-checking testbench: two ports on one bus
+synth/synth.tcl          Yosys synthesis script; its log, cell count and netlist go to synth/ too
 ```
 
 ## Build and test

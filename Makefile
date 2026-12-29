@@ -34,12 +34,9 @@ wave: SIMFLAGS += --wave=$(WORK)/$(TB).ghw
 wave: sim
 
 synth: check
-	$(YOSYS) -m ghdl -q -l $(WORK)/synth_$(TOP).log \
-	  -p "ghdl $(GHDLFLAGS) $(TOP); \
-	      synth -top $(TOP); \
-	      write_verilog -noattr $(WORK)/$(TOP).v; \
-	      tee -q -o $(WORK)/synth_$(TOP).stat stat"
-	@sed -n '/=== $(TOP) ===/,$$p' $(WORK)/synth_$(TOP).stat
+	TOP=$(TOP) GHDLFLAGS="$(GHDLFLAGS)" $(YOSYS) -m ghdl -q -l synth/$(TOP).log -c synth/synth.tcl
+	@sed -n '/=== $(TOP) ===/,$$p' synth/$(TOP).stat
 
 clean:
 	rm -rf $(WORK) spi_sync spi_edge spi_trx spi_ctrl spi_port spi_port_tb *.o
+	rm -f synth/*.log synth/*.stat synth/*.v

@@ -1,4 +1,6 @@
 work/
+synth/*
+!synth/*.tcl
 *.o
 spi_sync
 spi_edge
