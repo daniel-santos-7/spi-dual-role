@@ -5,4 +5,4 @@ spi_edge
 spi_trx
 spi_ctrl
 spi_port
-tb_spi_port
+spi_port_tb

@@ -79,9 +79,9 @@
 library IEEE;
 use IEEE.std_logic_1164.all;
 use IEEE.numeric_std.all;
-use IEEE.math_real.all;
+use work.spi_port_tb_pkg.all;
 
-entity tb_spi_port is
+entity spi_port_tb is
     generic (
         SCK_DIV     : positive := 5;
         NUM_FRAMES  : positive := 60;
@@ -90,9 +90,9 @@ entity tb_spi_port is
         WIDTH       : positive := 32;
         CNT_BITS    : positive := 7
     );
-end entity tb_spi_port;
+end entity spi_port_tb;
 
-architecture sim of tb_spi_port is
+architecture sim of spi_port_tb is
 
     constant CLK_PERIOD : time    := 10 ns;
     constant DIV_BITS   : positive := 8;
@@ -114,33 +114,6 @@ architecture sim of tb_spi_port is
     subtype bits_t is std_logic_vector(CNT_BITS-1 downto 0);
     type word_arr_t is array (natural range <>) of word_t;
     type nat_arr_t is array (natural range <>) of natural;
-
-    function hex(v : std_logic_vector) return string is
-        constant DIGITS : string(1 to 16) := "0123456789ABCDEF";
-        constant N      : natural := (v'length + 3) / 4;
-        variable p      : std_logic_vector(4*N-1 downto 0) := (others => '0');
-        variable r      : string(1 to N);
-    begin
-        if is_x(v) then
-            return "X";
-        end if;
-        p(v'length-1 downto 0) := v;
-        for i in 0 to N-1 loop
-            r(i+1) := DIGITS(to_integer(unsigned(p(4*N-1-4*i downto 4*N-4-4*i))) + 1);
-        end loop;
-        return r;
-    end function hex;
-
-    function top_bits(v : std_logic_vector; k : natural) return std_logic_vector is
-        variable r : std_logic_vector(v'length-1 downto 0) := (others => '0');
-        variable t : std_logic_vector(v'length-1 downto 0);
-    begin
-        t := v;
-        for i in 0 to k-1 loop
-            r(k-1-i) := t(v'length-1-i);
-        end loop;
-        return r;
-    end function top_bits;
 
     -- clock, reset, control
     signal clk       : std_logic := '0';
@@ -265,7 +238,7 @@ begin
     -- DUTs and bus
     ------------------------------------------------------------------
 
-    tb_spi_port_a: entity work.spi_port generic map (
+    spi_port_tb_a: entity work.spi_port generic map (
         DIV_BITS => DIV_BITS,
         WIDTH    => WIDTH,
         CNT_BITS => CNT_BITS
@@ -296,7 +269,7 @@ begin
         rx_valid_o => a_rx_valid
     );
 
-    tb_spi_port_b: entity work.spi_port generic map (
+    spi_port_tb_b: entity work.spi_port generic map (
         DIV_BITS => DIV_BITS,
         WIDTH    => WIDTH,
         CNT_BITS => CNT_BITS
@@ -381,7 +354,6 @@ begin
     stim_proc: process
         variable s1      : positive := SEED;
         variable s2      : positive := 7919;
-        variable r       : real;
         variable v       : integer;
         variable g       : integer;
         variable n       : integer;
@@ -413,44 +385,11 @@ begin
         variable n_short : natural := 0;
         variable n_exact : natural := 0;
         variable n_long  : natural := 0;
-
-        procedure rnd(lo, hi : in integer; x : out integer) is
-            variable t : integer;
-        begin
-            uniform(s1, s2, r);
-            t := lo + integer(trunc(r * real(hi - lo + 1)));
-            if t > hi then
-                t := hi;
-            end if;
-            x := t;
-        end procedure rnd;
-
-        procedure rnd_bits(x : out std_logic_vector) is
-            variable t : std_logic_vector(x'range);
-            variable b : integer;
-        begin
-            for i in t'range loop
-                rnd(0, 1, b);
-                if b = 1 then
-                    t(i) := '1';
-                else
-                    t(i) := '0';
-                end if;
-            end loop;
-            x := t;
-        end procedure rnd_bits;
-
-        procedure cycles(c : in natural) is
-        begin
-            for i in 1 to c loop
-                wait until rising_edge(clk);
-            end loop;
-        end procedure cycles;
     begin
         rst <= '1';
-        cycles(10);
+        cycles(clk, 10);
         rst <= '0';
-        cycles(10);
+        cycles(clk, 10);
         chk_on    <= '1';
         iso_check <= '1';
 
@@ -460,7 +399,7 @@ begin
                 -- then strap B as master
                 iso_check <= '0';
                 strap_a   <= '0';
-                cycles(10);
+                cycles(clk, 10);
                 assert sclk_pad = 'L' and cs_n_pad = 'H' and mosi_pad = 'L' and miso_pad = 'L'
                     report "TB: pins still driven with both ports strapped as slave" severity error;
                 assert a_role_ack = '0' and b_role_ack = '0'
@@ -469,28 +408,28 @@ begin
                 -- B becomes a master and a slave again with no word offered:
                 -- no frame
                 strap_b <= '1';
-                cycles(10);
+                cycles(clk, 10);
                 assert b_tx_ready = '0' and b_role_ack = '1' and cs_n_in = '1'
                     report "TB: B started a frame with no word offered" severity error;
                 strap_b <= '0';
-                cycles(10);
+                cycles(clk, 10);
                 report "TB: roles swapped, A is slave and B is master" severity note;
             end if;
 
             b2b  := false;
             held := false;
             for f in 1 to NUM_FRAMES loop
-                rnd_bits(mtx);
-                rnd_bits(resp);
-                rnd(0, 7, v);
+                rnd_bits(s1, s2, mtx);
+                rnd_bits(s1, s2, resp);
+                rnd(s1, s2, 0, 7, v);
                 if v = 0 then
                     len := 0;
                 elsif v = 1 and WIDTH < 2**CNT_BITS-1 then
-                    rnd(WIDTH+1, 2**CNT_BITS-1, len);
+                    rnd(s1, s2, WIDTH+1, 2**CNT_BITS-1, len);
                 elsif v <= 3 then
                     len := WIDTH;
                 else
-                    rnd(1, WIDTH, len);
+                    rnd(s1, s2, 1, WIDTH, len);
                 end if;
                 if ph = 0 and (f = GLITCH_F or f = NUM_FRAMES) then
                     len := WIDTH;
@@ -530,7 +469,7 @@ begin
                     -- B's first word as a master is offered in the cycle after
                     -- its strap rises
                     strap_b <= '1';
-                    cycles(1);
+                    cycles(clk, 1);
                 end if;
                 if held then
                     -- write the next word once the frame before it runs
@@ -550,7 +489,7 @@ begin
                     strap_a   <= '0';
                 end if;
                 if ph = 1 and f = 1 then
-                    cycles(10);
+                    cycles(clk, 10);
                     iso_check <= '1';
                 end if;
                 if ph = 0 and f = GLITCH_F + 1 then
@@ -559,16 +498,16 @@ begin
                     -- starts one cycle after the start, as the tx_ready pulse
                     wait until rising_edge(clk) and cs_n_in = '0';
                     strap_b <= '1';
-                    cycles(1);
+                    cycles(clk, 1);
                     strap_b <= '0';
                 end if;
                 if ph = 0 and f = GLITCH_F then
                     -- flip both straps in the middle of a full frame and back
                     -- before it ends: the frame must not change at all
-                    cycles(4 * SCK_DIV);
+                    cycles(clk, 4 * SCK_DIV);
                     strap_a <= '0';
                     strap_b <= '1';
-                    cycles(4 * SCK_DIV);
+                    cycles(clk, 4 * SCK_DIV);
                     strap_a <= '1';
                     strap_b <= '0';
                 end if;
@@ -578,7 +517,7 @@ begin
                 -- held: the next word is written while this frame runs and
                 -- sent as it ends (not for the glitch frames, timed from
                 -- their write); b2b: written as this one is reported
-                rnd(0, 5, v);
+                rnd(s1, s2, 0, 5, v);
                 held := v = 0 and f < NUM_FRAMES - 1 and not (ph = 0 and f >= GLITCH_F - 1 and f <= GLITCH_F + 1);
                 b2b  := v = 1 and f < NUM_FRAMES;
                 if held then
@@ -591,8 +530,8 @@ begin
                     if b2b then
                         n_b2b := n_b2b + 1;
                     else
-                        rnd(1, 30, g);
-                        cycles(g);
+                        rnd(s1, s2, 1, 30, g);
+                        cycles(clk, g);
                     end if;
                 end if;
             end loop;
@@ -601,15 +540,15 @@ begin
                 wait until rising_edge(clk);
                 exit when m_rx_wcnt = word and s_rx_wcnt = word;
             end loop;
-            cycles(10);
+            cycles(clk, 10);
         end loop;
 
         -- phase 2: both ports slaves, frames of any length from the host
         iso_check <= '0';
         strap_b   <= '0';
-        cycles(10);
+        cycles(clk, 10);
         host_en <= '1';
-        cycles(10);
+        cycles(clk, 10);
         report "TB: both ports are slaves, the software host drives the pins" severity note;
 
         for f in 1 to HOST_FRAMES loop
@@ -624,11 +563,11 @@ begin
             elsif f = HOST_RST then
                 n := WIDTH;
             elsif f = HOST_URUN then
-                rnd(3, HOST_MAX, n);
+                rnd(s1, s2, 3, HOST_MAX, n);
             else
-                rnd(1, HOST_MAX, n);
+                rnd(s1, s2, 1, HOST_MAX, n);
             end if;
-            rnd_bits(hbits);
+            rnd_bits(s1, s2, hbits);
             assert a_tx_ready = '0' and b_tx_ready = '0'
                 report "host: frame " & integer'image(f) & " tx_ready high between frames" severity error;
             if pend then
@@ -636,12 +575,12 @@ begin
             elsif f = HOST_URUN then
                 resp := (others => '0');
             else
-                rnd_bits(resp);
+                rnd_bits(s1, s2, resp);
                 host_resp <= resp;
                 host_wr   <= '1';
             end if;
             pend := false;
-            cycles(2);
+            cycles(clk, 2);
             hw0  := hw_n;
             txa0 := a_txr_n;
             txb0 := b_txr_n;
@@ -655,13 +594,13 @@ begin
                 -- the reply is offered in the cycle after the ports see CS#
                 -- fall (start): too late for this frame, so no tx_ready and
                 -- zeros; it is held and goes out in the next frame
-                cycles(3);
-                rnd_bits(pword);
+                cycles(clk, 3);
+                rnd_bits(s1, s2, pword);
                 host_resp <= pword;
                 host_wr   <= '1';
-                cycles(SCK_DIV - 3);
+                cycles(clk, SCK_DIV - 3);
             else
-                cycles(SCK_DIV);
+                cycles(clk, SCK_DIV);
             end if;
             -- both ports have started the frame: one tx_ready pulse each if a
             -- reply was offered
@@ -674,14 +613,14 @@ begin
                 if f = HOST_RST and i = n / 2 then
                     -- reset both ports in the middle of the frame
                     rst <= '1';
-                    cycles(2);
+                    cycles(clk, 2);
                     assert a_miso_oe = '0' and b_miso_oe = '0'
                         report "host: frame " & integer'image(f) & " MISO driven during reset" severity error;
-                    cycles(1);
+                    cycles(clk, 1);
                     rst <= '0';
                 end if;
                 host_mosi <= hbits(HOST_MAX-1-i);
-                cycles(SCK_DIV);
+                cycles(clk, SCK_DIV);
                 host_sclk <= '1';
                 hrx(HOST_MAX-1-i) := miso_in;
                 assert a_tx_ready = '0' and b_tx_ready = '0'
@@ -690,10 +629,10 @@ begin
                     report "host: frame " & integer'image(f) & " rx_valid high during the frame" severity error;
                 assert (a_miso_oe = '0' and b_miso_oe = '0') or not (f = HOST_RST and i >= n / 2)
                     report "host: frame " & integer'image(f) & " MISO driven after a reset in the frame" severity error;
-                cycles(SCK_DIV);
+                cycles(clk, SCK_DIV);
                 host_sclk <= '0';
             end loop;
-            cycles(SCK_DIV);
+            cycles(clk, SCK_DIV);
             host_cs_n <= '1';
             host_mosi <= '0';
             if f = HOST_URUN then
@@ -710,7 +649,7 @@ begin
                         report "host: frame " & integer'image(f) & " reply bit " & integer'image(i) & " is not 0" severity error;
                 end if;
             end loop;
-            cycles(10);
+            cycles(clk, 10);
 
             ew := 1;
             if f = HOST_RST then
@@ -752,13 +691,13 @@ begin
             else
                 n_long := n_long + 1;
             end if;
-            rnd(10, 30, g);
-            cycles(g);
+            rnd(s1, s2, 10, 30, g);
+            cycles(clk, g);
         end loop;
 
         host_en <= '0';
         swap    <= '0';
-        cycles(2);
+        cycles(clk, 2);
 
         -- a CS# fall in A's first cycle as a slave: the host forces CS# low
         -- against A (still a master; SCK and MOSI stay A's until it is a
@@ -766,37 +705,37 @@ begin
         -- offered to A and B (both send the same word) once A is a slave;
         -- A must take the frame and send it
         strap_a <= '1';
-        cycles(10);
-        rnd_bits(hbits);
-        rnd_bits(resp);
+        cycles(clk, 10);
+        rnd_bits(s1, s2, hbits);
+        rnd_bits(s1, s2, resp);
         resp(WIDTH-1) := '1';
         cs_ovr    <= '1';
         host_cs_n <= '0';
         hw0       := hw_n;
         txa0      := a_txr_n;
-        cycles(1);
+        cycles(clk, 1);
         strap_a   <= '0';
-        cycles(1);
+        cycles(clk, 1);
         host_en   <= '1';  -- A has released SCK and MOSI
         host_resp <= resp;
         host_wr   <= '1';
-        cycles(SCK_DIV);
+        cycles(clk, SCK_DIV);
         host_wr <= '0';
         cs_ovr  <= '0';  -- A has released CS#: the host drives the pad
         for i in 0 to WIDTH-1 loop
             host_mosi <= hbits(HOST_MAX-1-i);
-            cycles(SCK_DIV);
+            cycles(clk, SCK_DIV);
             host_sclk <= '1';
             hrx(HOST_MAX-1-i) := miso_in;
             assert a_tx_ready = '0'
                 report "TB: frame after the role change, tx_ready high during the frame" severity error;
-            cycles(SCK_DIV);
+            cycles(clk, SCK_DIV);
             host_sclk <= '0';
         end loop;
-        cycles(SCK_DIV);
+        cycles(clk, SCK_DIV);
         host_cs_n <= '1';
         host_mosi <= '0';
-        cycles(10);
+        cycles(clk, 10);
         exp_rx := (others => '0');
         for i in 0 to WIDTH-1 loop
             exp_rx(WIDTH-1-i) := hbits(HOST_MAX-1-i);
@@ -813,18 +752,18 @@ begin
         -- frames, back-to-back; B is a slave cut off from MISO
         mdl_en  <= '1';
         strap_a <= '1';
-        cycles(10);
+        cycles(clk, 10);
         for d in 0 to 3 loop
             mdl_div <= d;
             for j in 1 to 4 loop
-                rnd_bits(mtx);
-                rnd_bits(resp);
+                rnd_bits(s1, s2, mtx);
+                rnd_bits(s1, s2, resp);
                 if j = 1 then
                     len := 1;
                 elsif j = 2 then
                     len := WIDTH;
                 elsif j = 3 then
-                    rnd(2, WIDTH-1, len);
+                    rnd(s1, s2, 2, WIDTH-1, len);
                 else
                     len := 0;
                 end if;
@@ -854,7 +793,7 @@ begin
             end loop;
         end loop;
         strap_a <= '0';
-        cycles(10);
+        cycles(clk, 10);
         mdl_en  <= '0';
 
         assert n_b2b > 0 and n_held > 0 and n_mshrt > 0 and n_mclip > 0

@@ -11,13 +11,14 @@ Dual-role SPI in VHDL-93: one set of pins and one shift core, used either as a m
 ## Structure
 
 ```
-rtl/spi_pkg.vhd      package: bits_for and the generic defaults
-rtl/spi_sync.vhd     two-flip-flop synchronisers for SCK, CS# and MOSI
-rtl/spi_edge.vhd     slave edge detection on the synchronised CS# and SCK
-rtl/spi_ctrl.vhd     control: role, FSM, master SCK/CS#, pin enables
-rtl/spi_trx.vhd      transceiver: shift registers, bit count, tx_ready and rx_valid pulses
-rtl/spi_port.vhd     structural top
-tbs/tb_spi_port.vhd  self-checking testbench: two ports on one bus
+rtl/spi_pkg.vhd          package: bits_for and the generic defaults
+rtl/spi_sync.vhd         two-flip-flop synchronisers for SCK, CS# and MOSI
+rtl/spi_edge.vhd         slave edge detection on the synchronised CS# and SCK
+rtl/spi_ctrl.vhd         control: role, FSM, master SCK/CS#, pin enables
+rtl/spi_trx.vhd          transceiver: shift registers, bit count, tx_ready and rx_valid pulses
+rtl/spi_port.vhd         structural top
+tbs/spi_port_tb_pkg.vhd  testbench package: random, wait and formatting routines
+tbs/spi_port_tb.vhd      self-checking testbench: two ports on one bus
 ```
 
 ## Build and test
@@ -29,7 +30,7 @@ make check               # analyse and elaborate (TOP=spi_port by default)
 make synth TOP=spi_ctrl  # Yosys synthesis, prints the cell count
 make sim                 # run the testbench, ends with "TB: PASS"
 make test                # make sim with WIDTH = 16, 32 and 64
-make wave                # make sim plus work/tb_spi_port.ghw
+make wave                # make sim plus work/spi_port_tb.ghw
 make sim GENERICS="-gSCK_DIV=7 -gSEED=3 -gNUM_FRAMES=200"
 ```
 

@@ -5,8 +5,8 @@ GHDLFLAGS := --std=93 --workdir=$(BUILD)
 TOP       ?= spi_port
 
 RTL_SRCS  := rtl/spi_pkg.vhd rtl/spi_sync.vhd rtl/spi_edge.vhd rtl/spi_trx.vhd rtl/spi_ctrl.vhd rtl/spi_port.vhd
-TB_SRCS   := tbs/tb_spi_port.vhd
-TB        ?= tb_spi_port
+TB_SRCS   := tbs/spi_port_tb_pkg.vhd tbs/spi_port_tb.vhd
+TB        ?= spi_port_tb
 GENERICS  ?=
 
 .PHONY: all check sim test wave synth clean
