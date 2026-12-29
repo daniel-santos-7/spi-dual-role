@@ -29,7 +29,7 @@ make check               # analyse and elaborate (TOP=spi_port by default)
 make synth TOP=spi_ctrl  # Yosys synthesis, prints the cell count
 make sim                 # run the testbench, ends with "TB: PASS"
 make test                # make sim with WIDTH = 16, 32 and 64
-make wave                # make sim plus build/tb_spi_port.ghw
+make wave                # make sim plus work/tb_spi_port.ghw
 make sim GENERICS="-gSCK_DIV=7 -gSEED=3 -gNUM_FRAMES=200"
 ```
 

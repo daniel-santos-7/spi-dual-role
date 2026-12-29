@@ -1,6 +1,6 @@
 GHDL      ?= ghdl
 YOSYS     ?= yosys
-BUILD     := build
+BUILD     := work
 GHDLFLAGS := --std=93 --workdir=$(BUILD)
 TOP       ?= spi_port
 

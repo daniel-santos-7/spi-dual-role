@@ -1,4 +1,4 @@
-build/
+work/
 *.o
 spi_sync
 spi_edge
